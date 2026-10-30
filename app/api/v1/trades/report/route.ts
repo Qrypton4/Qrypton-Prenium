@@ -37,21 +37,29 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, message: "invalid_license_or_account" }, { status: 403 });
   }
 
-  // 2. Enregistrer le trade
-  const { error } = await supabase.from("live_trades").insert({
-    license_id: license.id,
-    mt5_account_login: account_login,
-    symbol,
-    direction,
-    open_time,
-    close_time,
-    open_price,
-    close_price,
-    lot_size,
-    profit,
-    r_multiple,
-    balance_after,
-  });
+  // 2. Enregistrer le trade — un trade déjà enregistré (même licence, compte, symbole,
+  // sens, heures, lot et profit) est ignoré au lieu d'être compté deux fois.
+  const { error } = await supabase.from("live_trades").upsert(
+    {
+      license_id: license.id,
+      mt5_account_login: account_login,
+      symbol,
+      direction,
+      open_time,
+      close_time,
+      open_price,
+      close_price,
+      lot_size,
+      profit,
+      r_multiple,
+      balance_after,
+    },
+    {
+      onConflict:
+        "license_id,mt5_account_login,symbol,direction,open_time,close_time,lot_size,profit",
+      ignoreDuplicates: true,
+    }
+  );
 
   if (error) {
     return NextResponse.json({ ok: false, message: "insert_failed" }, { status: 500 });
