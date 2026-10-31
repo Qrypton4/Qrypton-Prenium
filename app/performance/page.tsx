@@ -11,7 +11,7 @@ import SyncBadge from "@/components/SyncBadge";
 
 export const metadata = {
   title: "Performance — Qrypton",
-  description: "Résultats de backtest d'OPR Edge™, 01/01/2023 au 31/07/2026, capital initial 100 000 €.",
+  description: "Résultats de backtest d'OPR Edge™, 01/01/2022 au 31/10/2026, capital initial 100 000 €.",
 };
 
 export default async function Performance() {
