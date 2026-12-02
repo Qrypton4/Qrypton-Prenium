@@ -84,5 +84,6 @@
     { "year": 2026, "month": 8, "gainEUR": -4649.99, "gainPct": 0, "drawdownPct": 2.03 },
     { "year": 2026, "month": 9, "gainEUR": -4120.83, "gainPct": 0, "drawdownPct": 2.26 },
     { "year": 2026, "month": 10, "gainEUR": -2346.04, "gainPct": 0, "drawdownPct": 1.55 }
+     { "year": 2026, "month": 11, "gainEUR": 962.30, "gainPct": 0, "drawdownPct": 0.53 }
   ]
 }
