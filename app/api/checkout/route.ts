@@ -6,12 +6,20 @@ import { getPlan, PlanKey } from "@/lib/plans";
 import { getPropFirmPlan } from "@/lib/propFirmPlans";
 import { SALES_CLOSED_MESSAGE } from "@/lib/launch";
 import { isSalesOpen } from "@/lib/launch-server";
+import { getPromoRule } from "@/lib/promo";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 const CGV_VERSION = "1.0";
 
 function buildLineItems(priceId: string): Stripe.Checkout.SessionCreateParams.LineItem[] {
   return [{ price: priceId, quantity: 1 }];
+}
+
+// Offre de Noël : remise appliquée côté serveur uniquement pendant la fenêtre
+// définie dans lib/promo.ts, et uniquement sur les formules 6 et 12 mois.
+function buildDiscounts(planKey: string): Stripe.Checkout.SessionCreateParams.Discount[] | undefined {
+  const rule = getPromoRule(planKey);
+  return rule ? [{ coupon: rule.couponId }] : undefined;
 }
 
 export async function POST(req: NextRequest) {
@@ -57,10 +65,12 @@ export async function POST(req: NextRequest) {
   }
 
   const lineItems = buildLineItems(priceId);
+  const discounts = buildDiscounts(planKey);
 
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     line_items: lineItems,
+    ...(discounts ? { discounts } : {}),
     client_reference_id: user.id,
     customer_email: user.email,
     metadata: { plan: planKey },
@@ -128,10 +138,12 @@ export async function GET(req: NextRequest) {
   }
 
   const lineItems = buildLineItems(priceId);
+  const discounts = buildDiscounts(planKey);
 
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     line_items: lineItems,
+    ...(discounts ? { discounts } : {}),
     client_reference_id: user.id,
     customer_email: user.email,
     metadata: { plan: planKey },
