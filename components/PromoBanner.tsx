@@ -1,10 +1,10 @@
 "use client";
 
 // components/PromoBanner.tsx
-// Offre de fin d'année : bandeau défilant au-dessus du header + neige très
-// légère qui tombe du bandeau sur le bouton menu, le logo et l'icône profil.
+// Offre de fin d'année : bandeau défilant au-dessus du header + neige légère
+// qui tombe du bandeau à travers le header.
 // Tout est piloté par lib/promo.ts (dates, activation). Hors fenêtre de promo
-// les deux composants ne rendent rien. 100 % CSS/SVG, aucun clic capté
+// les deux composants ne rendent rien. 100 % CSS, aucun clic capté
 // (pointer-events: none), aucune image, logo non modifié.
 
 import { useEffect, useState } from "react";
@@ -67,75 +67,65 @@ export function PromoBanner() {
 }
 
 // ---------------------------------------------------------------------------
-// Neige : flocons minuscules et translucides. Certains « atterrissent » sur le
-// bord supérieur du bouton menu, du logo et de l'icône profil (là où se
-// trouve aussi un petit liseré de neige fixe), les autres traversent le header.
+// Neige : flocons doux et translucides qui tombent du bandeau à travers le
+// header. Positions générées de façon déterministe (pas de Math.random : le
+// rendu serveur et le rendu navigateur sont identiques). Calque non cliquable.
+// Pour plus ou moins de neige : changer FLAKE_COUNT.
 // ---------------------------------------------------------------------------
 
 type Flake = {
-  side: "l" | "c" | "r" | "x";
-  off: number; // px (l, c, r) ou % (x)
-  size: number;
-  dur: number;
-  delay: number;
-  dx: number;
+  left: number; // % de la largeur
+  size: number; // px
+  dur: number; // s
+  delay: number; // s (négatif = déjà en cours au chargement)
+  dx: number; // dérive horizontale en px
   fall: number; // distance de chute en px
+  peak: number; // opacité maximale
 };
 
-const LAND = 42; // bord supérieur des icônes : 28px bandeau + 16px de marge − 2px
-const THROUGH = 96;
+const FLAKE_COUNT = 44;
 
-const FLAKES: Flake[] = [
-  { side: "l", off: 6, size: 2.5, dur: 9, delay: -1, dx: 2, fall: LAND },
-  { side: "l", off: 17, size: 2, dur: 11, delay: -6, dx: -2, fall: LAND },
-  { side: "l", off: 28, size: 2.5, dur: 8, delay: -4, dx: 1, fall: LAND },
-  { side: "c", off: -34, size: 2, dur: 10, delay: -2, dx: 2, fall: LAND },
-  { side: "c", off: -10, size: 2.5, dur: 12, delay: -8, dx: -1, fall: LAND },
-  { side: "c", off: 14, size: 2, dur: 9, delay: -5, dx: 2, fall: LAND },
-  { side: "c", off: 36, size: 2.5, dur: 11, delay: -3, dx: -2, fall: LAND },
-  { side: "r", off: 6, size: 2, dur: 10, delay: -7, dx: 1, fall: LAND },
-  { side: "r", off: 18, size: 2.5, dur: 8, delay: -2, dx: -2, fall: LAND },
-  { side: "r", off: 29, size: 2, dur: 12, delay: -9, dx: 2, fall: LAND },
-  { side: "x", off: 14, size: 2, dur: 12, delay: -3, dx: 6, fall: THROUGH },
-  { side: "x", off: 29, size: 2.5, dur: 10, delay: -7, dx: -5, fall: THROUGH },
-  { side: "x", off: 43, size: 2, dur: 13, delay: -1, dx: 5, fall: THROUGH },
-  { side: "x", off: 60, size: 2.5, dur: 11, delay: -9, dx: -6, fall: THROUGH },
-  { side: "x", off: 74, size: 2, dur: 12, delay: -5, dx: 4, fall: THROUGH },
-  { side: "x", off: 91, size: 2.5, dur: 10, delay: -2, dx: -4, fall: THROUGH },
-];
+function buildFlakes(): Flake[] {
+  let seed = 20261203;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  return Array.from({ length: FLAKE_COUNT }, (_, i) => ({
+    left: ((i + rnd() * 0.8) / FLAKE_COUNT) * 100,
+    size: 2 + rnd() * 2.2,
+    dur: 6 + rnd() * 7,
+    delay: -rnd() * 13,
+    dx: (rnd() - 0.5) * 22,
+    fall: 70 + rnd() * 34,
+    peak: 0.45 + rnd() * 0.35,
+  }));
+}
+
+const FLAKES: Flake[] = buildFlakes();
 
 const SNOW_CSS = `
-.xmas-snow{--xp:1.5rem;position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
-@media (min-width:768px){.xmas-snow{--xp:3rem}}
-.xmas-flake{position:absolute;top:0;border-radius:50%;background:#fff;opacity:0;animation:xmas-fall linear infinite;will-change:transform,opacity}
+.xmas-snow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.xmas-flake{position:absolute;top:-4px;border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(255,255,255,.55);opacity:0;animation:xmas-fall linear infinite;will-change:transform,opacity}
 @keyframes xmas-fall{
   0%{transform:translate3d(0,0,0);opacity:0}
-  12%{opacity:.5}
-  70%{transform:translate3d(var(--dx),var(--fall),0);opacity:.5}
+  10%{opacity:var(--peak)}
+  75%{opacity:var(--peak)}
   100%{transform:translate3d(var(--dx),var(--fall),0);opacity:0}
 }
-.xmas-cap{position:absolute;top:-2px;left:50%;transform:translateX(-50%);height:3px;border-radius:3px;background:rgba(255,255,255,.75)}
-.xmas-dot{position:absolute;top:-4px;width:2px;height:2px;border-radius:50%;background:rgba(255,255,255,.6)}
 @media (prefers-reduced-motion:reduce){.xmas-flake{display:none}}
 `;
 
 function flakeStyle(f: Flake): CSSProperties {
-  const pos: CSSProperties =
-    f.side === "l"
-      ? { left: `calc(var(--xp) + ${f.off}px)` }
-      : f.side === "r"
-      ? { right: `calc(var(--xp) + ${f.off}px)` }
-      : f.side === "c"
-      ? { left: `calc(50% + ${f.off}px)` }
-      : { left: `${f.off}%` };
   return {
-    ...pos,
+    left: `${f.left.toFixed(2)}%`,
     width: f.size,
     height: f.size,
-    animationDuration: `${f.dur}s`,
-    animationDelay: `${f.delay}s`,
-    ["--dx" as string]: `${f.dx}px`,
-    ["--fall" as string]: `${f.fall}px`,
+    animationDuration: `${f.dur.toFixed(2)}s`,
+    animationDelay: `${f.delay.toFixed(2)}s`,
+    ["--dx" as string]: `${f.dx.toFixed(1)}px`,
+    ["--fall" as string]: `${f.fall.toFixed(0)}px`,
+    ["--peak" as string]: f.peak.toFixed(2),
   } as CSSProperties;
 }
 
@@ -146,33 +136,9 @@ export function PromoSnow() {
   return (
     <div className="xmas-snow" aria-hidden="true">
       <style>{SNOW_CSS}</style>
-
       {FLAKES.map((f, i) => (
         <span key={i} className="xmas-flake" style={flakeStyle(f)} />
       ))}
-
-      {/* Calque miroir du header (mêmes marges, même grille) : sert uniquement
-          à poser le liseré de neige sur le bord haut de chaque élément. */}
-      <div
-        className="grid grid-cols-3 items-center px-6 md:px-12 py-4 border-b border-transparent"
-        style={{ position: "absolute", left: 0, right: 0, top: 28, bottom: 0 }}
-      >
-        <div className="relative justify-self-start w-9 h-9">
-          <span className="xmas-cap" style={{ width: 24 }} />
-          <span className="xmas-dot" style={{ left: 3 }} />
-          <span className="xmas-dot" style={{ right: 4 }} />
-        </div>
-        <div className="relative justify-self-center" style={{ width: 104, height: 26 }}>
-          <span className="xmas-cap" style={{ width: 30, left: "26%" }} />
-          <span className="xmas-cap" style={{ width: 16, left: "76%", opacity: 0.8 }} />
-          <span className="xmas-dot" style={{ left: "52%" }} />
-        </div>
-        <div className="relative justify-self-end w-9 h-9">
-          <span className="xmas-cap" style={{ width: 14 }} />
-          <span className="xmas-dot" style={{ left: 9 }} />
-          <span className="xmas-dot" style={{ right: 9 }} />
-        </div>
-      </div>
     </div>
   );
 }
