@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { Menu, X, User, ChevronDown } from "lucide-react";
 import { ProfileMenu } from "./navbar/ProfileMenu";
+import { PromoBanner, PromoSnow } from "./PromoBanner";
 import type { LicenseStatus } from "@/lib/license";
 
 const BASE_LINKS = [
@@ -72,6 +73,9 @@ export default function SiteNav({ isLoggedIn, firstName, license }: SiteNavProps
     "/guide-qrypton": [guideOpen, setGuideOpen],
   };
   const router = useRouter();
+  const pathname = usePathname();
+  // Offre de fin d'année : pas de bandeau ni de neige dans l'admin et l'espace client.
+  const showPromo = !(pathname?.startsWith("/admin") || pathname?.startsWith("/mon-espace"));
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   const LINKS = isLoggedIn
@@ -126,7 +130,9 @@ export default function SiteNav({ isLoggedIn, firstName, license }: SiteNavProps
 
   return (
     <>
-      <header className="sticky top-0 z-50 grid grid-cols-3 items-center px-6 md:px-12 py-4 bg-bg/70 backdrop-blur-md border-b border-line">
+      <div className="sticky top-0 z-50">
+      {showPromo && <PromoBanner />}
+      <header className="relative grid grid-cols-3 items-center px-6 md:px-12 py-4 bg-bg/70 backdrop-blur-md border-b border-line">
         <button
           onClick={() => setOpen(true)}
           aria-label="Ouvrir le menu"
@@ -152,6 +158,8 @@ export default function SiteNav({ isLoggedIn, firstName, license }: SiteNavProps
           </Link>
         )}
       </header>
+      {showPromo && <PromoSnow />}
+      </div>
 
       {/* Overlay */}
       <div
