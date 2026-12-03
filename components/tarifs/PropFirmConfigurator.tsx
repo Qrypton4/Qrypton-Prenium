@@ -12,6 +12,8 @@ import {
   PropFirmPlanConfig,
 } from "@/lib/propFirmPlans";
 import { SALES_CLOSED_MESSAGE } from "@/lib/launch";
+import { getPromoRule, applyPromo, PROMO_END_LABEL } from "@/lib/promo";
+import { PromoDecor, PromoBadge, formatPromoEUR } from "./PromoDecor";
 
 function formatEUR(n: number): string {
   return n.toLocaleString("fr-FR", {
@@ -44,37 +46,73 @@ function DurationCard({
   onClick: () => void;
 }) {
   const advantage = getAdvantage(d, plan);
-  const perMonth = plan.priceEUR / plan.billingMonths;
+  const rule = getPromoRule(plan.key);
+  const promo = rule !== null;
+  const strong = promo && d.key === "twelve_months";
+  const finalPrice = rule ? applyPromo(plan.priceEUR, rule.percent) : plan.priceEUR;
+  const perMonth = finalPrice / plan.billingMonths;
+
+  const stateClasses = selected
+    ? "border-blue-soft bg-gradient-to-b from-blue/10 to-transparent shadow-[0_0_0_1px_rgba(127,161,255,0.6),0_0_24px_-8px_rgba(127,161,255,0.45)]"
+    : strong
+    ? "border-blue-soft/70 bg-bg-2 bg-gradient-to-b from-blue/10 via-[#E5484D]/5 to-transparent shadow-[0_0_28px_-8px_rgba(127,161,255,0.5)] hover:border-blue-soft"
+    : promo
+    ? "border-line-strong bg-bg-2 bg-gradient-to-b from-[#E5484D]/[0.07] to-transparent hover:border-blue-soft/50"
+    : "border-line-strong bg-bg-2 hover:border-blue-soft/50";
 
   return (
     <button
       onClick={onClick}
-      className={`relative text-left rounded-xl border p-5 transition-all duration-200 ${
-        selected
-          ? "border-blue-soft bg-gradient-to-b from-blue/10 to-transparent shadow-[0_0_0_1px_rgba(127,161,255,0.6),0_0_24px_-8px_rgba(127,161,255,0.45)]"
-          : "border-line-strong bg-bg-2 hover:border-blue-soft/50"
-      }`}
+      className={`relative text-left rounded-xl border p-5 transition-all duration-200 ${stateClasses}`}
     >
+      {promo && <PromoDecor strong={strong} />}
+
       <div
-        className={`absolute top-3 right-3 w-5 h-5 rounded-full border flex items-center justify-center text-[10px] transition-all ${
+        className={`absolute ${promo ? "bottom-3" : "top-3"} right-3 w-5 h-5 rounded-full border flex items-center justify-center text-[10px] transition-all ${
           selected ? "bg-blue border-blue text-white scale-100 opacity-100" : "border-line-strong opacity-0 scale-75"
         }`}
       >
         ✓
       </div>
 
-      <div className="text-[13.5px] font-semibold mb-3">{d.label}</div>
+      <div className={`relative text-[13.5px] font-semibold ${promo ? "mb-1" : "mb-3"}`}>{d.label}</div>
 
-      <div className="font-display text-[24px] font-bold mb-0.5">
-        {plan.priceEUR} <span className="text-muted text-xs font-medium">€</span>
+      {rule && (
+        <>
+          <div className="relative font-mono text-[10px] uppercase tracking-[0.14em] text-[#FF8A92] mb-3">
+            Offre de Noël
+          </div>
+          <div className="relative flex items-center gap-2 mb-0.5">
+            <span className="text-[13px] text-muted-2 line-through">{plan.priceEUR} €</span>
+            <PromoBadge percent={rule.percent} strong={strong} />
+          </div>
+        </>
+      )}
+
+      <div
+        className={`relative font-display font-bold mb-0.5 ${
+          strong ? "text-[30px]" : promo ? "text-[26px]" : "text-[24px]"
+        }`}
+      >
+        {promo ? formatPromoEUR(finalPrice) : plan.priceEUR}{" "}
+        <span className="text-muted text-xs font-medium">€</span>
       </div>
-      <div className="font-mono text-[11.5px] text-muted-2 mb-3">
+      <div className="relative font-mono text-[11.5px] text-muted-2 mb-3">
         {formatEUR(perMonth)} € / mois
       </div>
 
-      <div className="text-[11.5px] font-medium text-blue-soft flex items-center gap-1.5">
-        {advantage.icon && <span>{advantage.icon}</span>}
-        <span>{advantage.text}</span>
+      <div className="relative text-[11.5px] font-medium text-blue-soft flex items-center gap-1.5">
+        {promo ? (
+          <span>
+            {strong ? "⭐ Meilleur tarif · " : ""}
+            {strong ? "jusqu'au" : "Jusqu'au"} {PROMO_END_LABEL}
+          </span>
+        ) : (
+          <>
+            {advantage.icon && <span>{advantage.icon}</span>}
+            <span>{advantage.text}</span>
+          </>
+        )}
       </div>
     </button>
   );
@@ -320,9 +358,31 @@ export default function PropFirmConfigurator({
               </div>
             </div>
 
-            <div className="font-display text-[34px] font-bold mb-6">
-              {selectedPlan.priceEUR} <span className="text-muted text-base font-medium">€</span>
-            </div>
+            {(() => {
+              const r = getPromoRule(selectedPlan.key);
+              if (!r) {
+                return (
+                  <div className="font-display text-[34px] font-bold mb-6">
+                    {selectedPlan.priceEUR} <span className="text-muted text-base font-medium">€</span>
+                  </div>
+                );
+              }
+              return (
+                <div className="mb-6">
+                  <div className="flex items-center justify-center gap-2 mb-1">
+                    <span className="text-[14px] text-muted-2 line-through">{selectedPlan.priceEUR} €</span>
+                    <PromoBadge percent={r.percent} strong />
+                  </div>
+                  <div className="font-display text-[34px] font-bold">
+                    {formatPromoEUR(applyPromo(selectedPlan.priceEUR, r.percent))}{" "}
+                    <span className="text-muted text-base font-medium">€</span>
+                  </div>
+                  <div className="font-mono text-[11px] text-[#FF8A92] mt-1">
+                    Offre de Noël · remise sur la première période, renouvellement au tarif normal
+                  </div>
+                </div>
+              );
+            })()}
 
             {salesOpen ? (
               <Link
