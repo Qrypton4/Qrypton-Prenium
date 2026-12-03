@@ -8,6 +8,8 @@
 
 import { useState } from "react";
 import { PlanConfig } from "@/lib/plans";
+import { getPromoRule, applyPromo, PROMO_END_LABEL } from "@/lib/promo";
+import { PromoDecor, PromoBadge, formatPromoEUR } from "./PromoDecor";
 
 type PlanEntry = {
   plan: PlanConfig;
@@ -110,6 +112,10 @@ function PlanCard({
   confirmed: boolean;
   onCtaClick: (e: React.MouseEvent) => void;
 }) {
+  const rule = getPromoRule(plan.key);
+  const strong = rule !== null && plan.key === "twelve_months";
+  const finalPrice = rule ? applyPromo(plan.priceEUR, rule.percent) : plan.priceEUR;
+
   return (
     <div
       className={`relative flex flex-col border rounded-[20px] p-8 bg-bg-2 ${
@@ -118,36 +124,61 @@ function PlanCard({
           : "border-line-strong bg-gradient-to-b from-blue/5 to-transparent"
       }`}
     >
+      {rule && <PromoDecor strong={strong} />}
+
       {plan.highlight && (
         <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10.5px] font-mono uppercase tracking-wide bg-blue text-white">
           Meilleur choix
         </span>
       )}
 
-      <div className="text-xs text-blue-soft font-mono uppercase tracking-wide mb-3">
+      <div className="relative text-xs text-blue-soft font-mono uppercase tracking-wide mb-3">
         {plan.label}
       </div>
 
-      <div className="flex items-baseline gap-1.5 mb-1">
-        <span className="font-mono text-[38px] font-medium">{plan.priceEUR}€</span>
+      {rule && (
+        <div className="relative flex items-center gap-2 mb-1.5">
+          <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#FF8A92]">
+            Offre de Noël
+          </span>
+          <span className="text-[13px] text-muted-2 line-through">{plan.priceEUR}€</span>
+          <PromoBadge percent={rule.percent} strong={strong} />
+        </div>
+      )}
+
+      <div className="relative flex items-baseline gap-1.5 mb-1">
+        <span className="font-mono text-[38px] font-medium">
+          {rule ? formatPromoEUR(finalPrice) : plan.priceEUR}€
+        </span>
         <span className="text-muted text-sm">
           {plan.billingMonths === 1 ? "/ mois" : `/ ${plan.billingMonths} mois`}
         </span>
       </div>
 
-      {plan.compareToMonthly && plan.savingsEUR && (
+      {!rule && plan.compareToMonthly && plan.savingsEUR && (
         <div className="text-[12.5px] text-muted mb-1">
           <span className="line-through text-muted-2">{plan.compareToMonthly}€</span>{" "}
           en paiement mensuel
         </div>
       )}
 
-      <div
-        className="text-[12.5px] font-medium mb-5"
-        style={{ color: plan.savingsEUR ? "#6FE3A5" : undefined }}
-      >
-        {plan.savingsEUR ? `Économie de ${plan.savingsEUR}€` : "Sans engagement"}
-      </div>
+      {rule ? (
+        <div className="relative mb-5">
+          <div className="text-[12.5px] font-medium" style={{ color: "#FF8A92" }}>
+            Offre de Noël · jusqu&apos;au {PROMO_END_LABEL}
+          </div>
+          <div className="font-mono text-[11px] text-muted-2 mt-1">
+            Remise sur la première période, renouvellement au tarif normal
+          </div>
+        </div>
+      ) : (
+        <div
+          className="text-[12.5px] font-medium mb-5"
+          style={{ color: plan.savingsEUR ? "#6FE3A5" : undefined }}
+        >
+          {plan.savingsEUR ? `Économie de ${plan.savingsEUR}€` : "Sans engagement"}
+        </div>
+      )}
 
       <div className="flex-1" />
 
