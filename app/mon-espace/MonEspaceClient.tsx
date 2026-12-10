@@ -7,12 +7,14 @@ import Image from "next/image";
 import PWAInstallSettingsCard from "@/components/PWAInstallSettingsCard";
 import PropFirmDeclarationForm from "@/components/tarifs/PropFirmDeclarationForm";
 import RecentActivityAccordion from "@/components/mon-espace/RecentActivityAccordion";
+import MessagesTab, { useRobotMessages } from "@/components/mon-espace/MessagesTab";
 
 const TABS = [
   { id: "dashboard", label: "📊 Tableau de bord" },
   { id: "performance", label: "📈 Performances" },
   { id: "license", label: "🔑 Licence MT5" },
   { id: "robot", label: "🤖 Robot" },
+  { id: "messages", label: "💬 Messages" },
   { id: "subscription", label: "💳 Abonnement & Factures" },
   { id: "guide", label: "📘 Guide de démarrage" },
   { id: "settings", label: "⚙️ Paramètres" },
@@ -49,6 +51,27 @@ export default function MonEspaceClient({
 }) {
   const [tab, setTab] = useState<TabId>("dashboard");
   const [moreOpen, setMoreOpen] = useState(false);
+  const {
+    messages: robotMessages,
+    loaded: messagesLoaded,
+    error: messagesError,
+    hasUnread,
+    refresh: refreshMessages,
+  } = useRobotMessages(license?.id, tab === "messages");
+
+  function renderLabel(t: { id: string; label: string }) {
+    return (
+      <>
+        {t.label}
+        {t.id === "messages" && hasUnread && (
+          <span
+            aria-label="Nouveaux messages"
+            className="ml-2 inline-block h-2 w-2 rounded-full bg-[#6FE3A5] align-middle shadow-[0_0_8px_2px_rgba(111,227,165,0.6)]"
+          />
+        )}
+      </>
+    );
+  }
   const bottomTabs = TABS.filter((t) => BOTTOM_IDS.includes(t.id));
   const moreTabs = TABS.filter((t) => !BOTTOM_IDS.includes(t.id));
 
@@ -125,7 +148,7 @@ export default function MonEspaceClient({
                   : "border-transparent text-muted hover:text-white"
               }`}
             >
-              {t.label}
+              {renderLabel(t)}
             </button>
           ))}
         </div>
@@ -157,6 +180,14 @@ export default function MonEspaceClient({
           )}
           {tab === "license" && <LicenseTab license={license} propFirmAccounts={propFirmAccounts ?? []} />}
           {tab === "robot" && <RobotTab license={license} />}
+          {tab === "messages" && (
+            <MessagesTab
+              messages={robotMessages}
+              loaded={messagesLoaded}
+              error={messagesError}
+              onRefresh={refreshMessages}
+            />
+          )}
           {tab === "subscription" && (
             <SubscriptionTab subscription={subscription} invoices={invoices} />
           )}
@@ -188,7 +219,7 @@ export default function MonEspaceClient({
               tab === t.id ? "text-white bg-blue-soft/10" : "text-muted hover:text-white"
             }`}
           >
-            {t.label}
+            {renderLabel(t)}
           </button>
         ))}
         <button
@@ -247,7 +278,15 @@ export default function MonEspaceClient({
               <rect x="14" y="14" width="7" height="7" rx="1.5" />
             </svg>
           </span>
-          <span>Menu</span>
+          <span>
+            Menu
+            {hasUnread && (
+              <span
+                aria-label="Nouveaux messages"
+                className="ml-1 inline-block h-2 w-2 rounded-full bg-[#6FE3A5] align-middle shadow-[0_0_8px_2px_rgba(111,227,165,0.6)]"
+              />
+            )}
+          </span>
         </button>
       </nav>
 
@@ -351,7 +390,7 @@ function IconTarget() {
       <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" fill="currentColor" />
     </svg>
   );
-} 
+}
 function isMarketOpen() {
   const day = new Date().getDay();
   return day !== 0 && day !== 6;
@@ -521,7 +560,7 @@ const wins = trades.filter((t: any) => Number(t.profit) > 0).length;
 
     <Card title="Activité récente">
         <RecentActivityAccordion trades={trades} />
-      </Card> 
+      </Card>
         {accountHistory && accountHistory.filter((a: any) => !a.isCurrent).length > 0 && (
         <Card title="Comptes précédents">
           <div className="flex flex-col gap-3">
@@ -876,7 +915,7 @@ function PropFirmLicensesCard({ accounts }: { accounts: any[] }) {
             </p>
             <PropFirmDeclarationForm redirectPath="/mon-espace" startOpen />
           </div>
-        ) : ( 
+        ) : (
         <div className="flex flex-col gap-4">
           {accounts.map((acc) => (
             <div
@@ -1074,4 +1113,3 @@ function SettingsTab({ email }: { email?: string | null }) {
     </div>
   );
 }
-  
