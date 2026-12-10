@@ -22,7 +22,7 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-const BOTTOM_IDS: TabId[] = ["dashboard", "performance", "license"];
+const BOTTOM_IDS: TabId[] = ["dashboard", "performance", "messages"];
 
 export default function MonEspaceClient({
   license,
@@ -103,6 +103,15 @@ export default function MonEspaceClient({
         <svg {...common}>
           <path d="M3 3v18h18" />
           <path d="m19 9-5 5-4-4-3 3" />
+        </svg>
+      );
+    }
+    if (id === "messages") {
+      return (
+        <svg {...common}>
+          <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+          <path d="M8.5 11h7" />
+          <path d="M8.5 14h4" />
         </svg>
       );
     }
@@ -254,7 +263,15 @@ export default function MonEspaceClient({
               >
                 <BottomIcon id={t.id} />
               </span>
-              <span>{textOf(t.label)}</span>
+              <span>
+                {textOf(t.label)}
+                {t.id === "messages" && hasUnread && (
+                  <span
+                    aria-label="Nouveaux messages"
+                    className="ml-1 inline-block h-2 w-2 rounded-full bg-[#6FE3A5] align-middle shadow-[0_0_8px_2px_rgba(111,227,165,0.6)]"
+                  />
+                )}
+              </span>
             </button>
           );
         })}
@@ -278,15 +295,7 @@ export default function MonEspaceClient({
               <rect x="14" y="14" width="7" height="7" rx="1.5" />
             </svg>
           </span>
-          <span>
-            Menu
-            {hasUnread && (
-              <span
-                aria-label="Nouveaux messages"
-                className="ml-1 inline-block h-2 w-2 rounded-full bg-[#6FE3A5] align-middle shadow-[0_0_8px_2px_rgba(111,227,165,0.6)]"
-              />
-            )}
-          </span>
+          <span>Menu</span>
         </button>
       </nav>
 
