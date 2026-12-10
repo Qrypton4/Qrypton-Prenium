@@ -10,6 +10,14 @@ const MAX_MESSAGES_PER_REQUEST = 50;
 const KEEP_DAYS = 30;
 const LEVELS = ["info", "trade", "warn", "error"];
 
+type LogRow = {
+  license_id: string;
+  level: string;
+  category: string | null;
+  title: string | null;
+  message: string;
+};
+
 function clip(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const v = value.trim();
@@ -41,21 +49,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, message: "invalid_license_or_account" }, { status: 403 });
   }
 
-  const rows = messages
-    .slice(0, MAX_MESSAGES_PER_REQUEST)
-    .map((m: any) => {
-      const message = clip(m?.message, 1500);
-      if (!message) return null;
-      const level = LEVELS.includes(m?.level) ? m.level : "info";
-      return {
-        license_id: license.id,
-        level,
-        category: clip(m?.category, 30),
-        title: clip(m?.title, 120),
-        message,
-      };
-    })
-    .filter((r: any) => r !== null);
+  const rows: LogRow[] = [];
+  for (const m of messages.slice(0, MAX_MESSAGES_PER_REQUEST) as any[]) {
+    const message = clip(m?.message, 1500);
+    if (!message) continue;
+    const level: string = LEVELS.includes(m?.level) ? m.level : "info";
+    rows.push({
+      license_id: license.id as string,
+      level,
+      category: clip(m?.category, 30),
+      title: clip(m?.title, 120),
+      message,
+    });
+  }
 
   if (rows.length === 0) {
     return NextResponse.json({ ok: false, message: "no_valid_messages" }, { status: 400 });
