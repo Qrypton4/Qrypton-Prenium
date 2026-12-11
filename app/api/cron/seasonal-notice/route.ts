@@ -9,8 +9,9 @@ import { sendEmail } from "@/lib/email";
 import { seasonalNoticeEmail } from "@/lib/email-templates";
 
 export async function GET(req: NextRequest) {
-  const secret = req.nextUrl.searchParams.get("secret");
-  if (secret !== process.env.CRON_SECRET) {
+  const cronSecret = process.env.CRON_SECRET;
+  const authHeader = req.headers.get("authorization");
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ ok: false, message: "unauthorized" }, { status: 401 });
   }
 
